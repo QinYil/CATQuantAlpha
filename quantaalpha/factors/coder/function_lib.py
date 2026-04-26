@@ -30,50 +30,50 @@ def datatype_adapter(func):
 def DELTA(df:pd.DataFrame, p:int=1):
     return df.groupby('instrument').transform(lambda x: x.diff(periods=p))
 
-@datatype_adapter
-def RANK(df:pd.DataFrame):
-    """Cross-sectional rank."""
-    return df.groupby('datetime').rank(pct=True)
+# @datatype_adapter
+# def RANK(df:pd.DataFrame):
+#     """Cross-sectional rank."""
+#     return df.groupby('datetime').rank(pct=True)
+#
+# @datatype_adapter
+# def MEAN(df:pd.DataFrame):
+#     """Cross-sectional mean."""
+#     return df.groupby('datetime').mean()
+#
+# @datatype_adapter
+# def STD(df:pd.DataFrame):
+#     """Cross-sectional std."""
+#     return df.groupby('datetime').std()
 
-@datatype_adapter
-def MEAN(df:pd.DataFrame):
-    """Cross-sectional mean."""
-    return df.groupby('datetime').mean()
-
-@datatype_adapter
-def STD(df:pd.DataFrame):
-    """Cross-sectional std."""
-    return df.groupby('datetime').std()
-
-@datatype_adapter
-def SKEW(df:pd.DataFrame):
-    """Cross-sectional skewness."""
-    from scipy.stats import skew as scipy_skew
-    return df.groupby('datetime').transform(lambda x: scipy_skew(x.dropna(), nan_policy='omit') if len(x.dropna()) >= 3 else np.nan)
-
-@datatype_adapter
-def KURT(df:pd.DataFrame):
-    """Cross-sectional kurtosis."""
-    from scipy.stats import kurtosis
-    def calc_kurt(group):
-        k = kurtosis(group.dropna(), fisher=True, nan_policy='omit')
-        return pd.Series(k, index=group.index)
-    return df.groupby('datetime').transform(lambda x: kurtosis(x.dropna(), fisher=True, nan_policy='omit') if len(x.dropna()) >= 4 else np.nan)
-
-@datatype_adapter
-def MAX(df:pd.DataFrame):
-    """Cross-sectional max."""
-    return df.groupby('datetime').max()
-
-@datatype_adapter
-def MIN(df:pd.DataFrame):
-    """Cross-sectional min."""
-    return df.groupby('datetime').min()
-
-@datatype_adapter
-def MEDIAN(df:pd.DataFrame):
-    """Cross-sectional median."""
-    return df.groupby('datetime').median()
+# @datatype_adapter
+# def SKEW(df:pd.DataFrame):
+#     """Cross-sectional skewness."""
+#     from scipy.stats import skew as scipy_skew
+#     return df.groupby('datetime').transform(lambda x: scipy_skew(x.dropna(), nan_policy='omit') if len(x.dropna()) >= 3 else np.nan)
+#
+# @datatype_adapter
+# def KURT(df:pd.DataFrame):
+#     """Cross-sectional kurtosis."""
+#     from scipy.stats import kurtosis
+#     def calc_kurt(group):
+#         k = kurtosis(group.dropna(), fisher=True, nan_policy='omit')
+#         return pd.Series(k, index=group.index)
+#     return df.groupby('datetime').transform(lambda x: kurtosis(x.dropna(), fisher=True, nan_policy='omit') if len(x.dropna()) >= 4 else np.nan)
+#
+# @datatype_adapter
+# def MAX(df:pd.DataFrame):
+#     """Cross-sectional max."""
+#     return df.groupby('datetime').max()
+#
+# @datatype_adapter
+# def MIN(df:pd.DataFrame):
+#     """Cross-sectional min."""
+#     return df.groupby('datetime').min()
+#
+# @datatype_adapter
+# def MEDIAN(df:pd.DataFrame):
+#     """Cross-sectional median."""
+#     return df.groupby('datetime').median()
 
 
 @datatype_adapter

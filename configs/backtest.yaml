@@ -41,48 +41,38 @@ factor_source:
 ######################################################################
 
 data:
-  provider_uri: "~/.qlib/qlib_data/cn_data"
+  provider_uri: "~/.crypto_qlib_bin"
   region: "cn"
-  market: "csi300"
-  start_time: "2016-01-01"
-  end_time: "2025-12-26"
+  market: "all"
+  start_time: "2020-01-01"
+  end_time: "2025-10-01"
 
 ######################################################################
 # 3. Dataset and preprocessing (dataset)
 ######################################################################
 
 dataset:
-  label: "Ref($close, -2) / Ref($close, -1) - 1"
+  label: "Ref($close, -1) / $close - 1"
 
   learn_processors:
-    - class: "Fillna"
+    - class: "Fillna"         # 遇到缺失值填补为 0 (或其他默认值)
       kwargs:
         fields_group: "feature"
-    - class: "ProcessInf"
-    - class: "DropnaLabel"
-    - class: "CSRankNorm"
-      kwargs:
-        fields_group: "feature"
-    - class: "CSRankNorm"
-      kwargs:
-        fields_group: "label"
+    - class: "ProcessInf"     # 如果大模型公式里有除以 0 导致无限大(Inf)，处理成极值
+    - class: "DropnaLabel"    # 如果未来收益率(Label)是缺失的，直接丢弃这一行
+    # (注意：删除了所有的 CSRankNorm 横截面处理)
+    # 如果你想对时序特征做标准化，可以加 ZScoreNorm，但纯算 Rank IC 的话，不加也完全可以。
 
   infer_processors:
     - class: "Fillna"
       kwargs:
         fields_group: "feature"
     - class: "ProcessInf"
-    - class: "CSRankNorm"
-      kwargs:
-        fields_group: "feature"
-    - class: "CSRankNorm"
-      kwargs:
-        fields_group: "label"
 
   segments:
-    train: ["2016-01-01", "2020-12-31"]
-    valid: ["2021-01-01", "2021-12-31"]
-    test:  ["2022-01-01", "2025-12-26"]
+    train: ["2020-01-01", "2023-05-31"]
+    valid: ["2023-06-01", "2023-12-31"]
+    test:  ["2024-01-01", "2025-10-1"]
 
 ######################################################################
 # 4. Model (model)
@@ -113,24 +103,25 @@ model:
 
 backtest:
   strategy:
-    class: "TopkDropoutStrategy"
+    class: "TopkDropoutStrategy" # 如果系统强制要求这个类，留着，但把参数改极小
     module_path: "qlib.contrib.strategy"
     kwargs:
       signal: "<PRED>"
-      topk: 50
-      n_drop: 5
+      topk: 1           # <--- 重点1：因为你只有1个或几个币，排第1的才买
+      n_drop: 0         # <--- 重点2：不需要换仓丢弃逻辑，改成 0
+      # (更高级的玩法是去 Qlib 源码里换成专门的时序做多做空策略，但初期先这样防报错)
 
   backtest:
-    start_time: "2022-01-01"
-    end_time: "2025-12-26"
-    account: 100000000
-    benchmark: "SH000300"
+    start_time: "2023-01-01" # 改成你测试集 (test) 的开始时间
+    end_time: "2023-12-31"   # 改成你测试集 (test) 的结束时间
+    account: 10000          # 初始资金 1万 U (默认是一亿太夸张了)
+    benchmark: null         # <--- 重点3：把 "SH000300"(沪深300) 删掉，改成 null，币圈不看沪深300！
     exchange_kwargs:
-      limit_threshold: 0.095
-      deal_price: "open"
-      open_cost: 0.0005
-      close_cost: 0.0015
-      min_cost: 5
+      # limit_threshold: 0.095  <--- 重点4：直接把这行删掉！币圈没有涨跌停限制！
+      deal_price: "close"       # 币圈按这根小时线的收盘价成交即可
+      open_cost: 0.0005         # 开仓手续费万分之5 (Binance 市价单差不多这个水平)
+      close_cost: 0.0005        # 平仓手续费万分之5 (注意把 A 股的印花税 0.0015 降下来)
+      min_cost: 0               # 币圈没有最低 5 块钱的手续费限制
 
 ######################################################################
 # 6. LLM (for custom factor computation)
